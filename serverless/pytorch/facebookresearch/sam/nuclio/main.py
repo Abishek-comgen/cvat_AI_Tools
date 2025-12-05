@@ -1,31 +1,52 @@
-# Copyright (C) CVAT.ai Corporation
-#
-# SPDX-License-Identifier: MIT
-
 import json
 import base64
-from PIL import Image
 import io
-from model_handler import ModelHandler
+from PIL import Image
+from ultralytics import FastSAM
+import numpy as np
 
 def init_context(context):
-    context.logger.info("Init context...  0%")
-    model = ModelHandler()
-    context.user_data.model = model
-    context.logger.info("Init context...100%")
+    context.logger.info("Loading FastSAM-s model...")
+    context.user_data.model = FastSAM("/opt/nuclio/FastSAM-s.pt") 
+    context.logger.info("Model ready")
 
 def handler(context, event):
-    context.logger.info("call handler")
     data = event.body
-    buf = io.BytesIO(base64.b64decode(data["image"]))
-    image = Image.open(buf)
-    image = image.convert("RGB")  #  to make sure image comes in RGB
-    features = context.user_data.model.handle(image)
+    image_bytes = base64.b64decode(data["image"])
+    image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
 
-    return context.Response(body=json.dumps({
-            'blob': base64.b64encode(features.cpu().numpy() if features.is_cuda else features.numpy()).decode(),
-        }),
-        headers={},
-        content_type='application/json',
+    pos_points = data.get("pos_points", [])
+    neg_points = data.get("neg_points", [])
+    
+    # Handle Magic Wand clicks
+    input_points = pos_points + neg_points
+    input_labels = [1] * len(pos_points) + [0] * len(neg_points)
+
+    response = {"results": []}
+
+    if input_points:
+        results = context.user_data.model(
+            image, 
+            points=[input_points], 
+            labels=[input_labels],
+            device="cpu", 
+            retina_masks=True,
+            conf=0.4,
+            iou=0.9
+        )
+        
+        if results and results[0].masks is not None:
+            mask_data = results[0].masks.data[0]
+            mask_uint8 = (mask_data.cpu().numpy() * 255).astype("uint8")
+            
+            response["results"].append({
+                "label": "object",
+                "mask": mask_uint8.flatten().tolist(),
+                "score": float(results[0].boxes.conf[0]) if len(results[0].boxes.conf) > 0 else 1.0
+            })
+
+    return context.Response(
+        body=json.dumps(response),
+        headers={"Content-Type": "application/json"},
         status_code=200
     )

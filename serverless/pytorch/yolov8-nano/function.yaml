@@ -1,0 +1,34 @@
+metadata:
+  name: yolov8-nano
+  namespace: cvat
+  annotations:
+    name: YOLOv8 Nano
+    type: detector
+    framework: pytorch
+    spec: |
+      [
+        { "name": "image", "type": "image" },
+        { "name": "threshold", "type": "number" }
+      ]
+
+spec:
+  description: YOLOv8 Nano object detection
+  runtime: python:3.8
+  handler: main:handler
+  eventTimeout: 30s
+  build:
+    image: cvat/yolov8-nano
+    baseImage: ultralytics/ultralytics:latest
+    directives:
+      preCopy:
+        - kind: USER
+          value: root
+        - kind: RUN
+          value: pip install supervision
+  triggers:
+    myHttpTrigger:
+      maxWorkers: 2
+      kind: "http"
+      workerAvailabilityTimeoutMilliseconds: 30000
+      attributes:
+        maxRequestBodySize: 33554432 # 32MB

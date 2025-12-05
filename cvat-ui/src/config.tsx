@@ -157,6 +157,10 @@ const PAID_PLACEHOLDER_CONFIG = {
 };
 
 export default {
+    plugins: {
+        models: true,
+        serverless: true,
+    },
     UNDEFINED_ATTRIBUTE_VALUE,
     NO_BREAK_SPACE,
     CHANGELOG_URL,
