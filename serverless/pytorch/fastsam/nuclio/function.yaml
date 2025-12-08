@@ -5,34 +5,32 @@ metadata:
     name: FastSAM-s
     type: interactor
     framework: pytorch
-    spec: |
-      [
-        { "name": "image", "type": "image" },
-        { "name": "pos_points", "type": "points" },
-        { "name": "neg_points", "type": "points" }
-      ]
+    spec: "[\n  { \"name\": \"image\", \"type\": \"image\" },\n  { \"name\": \"pos_points\"\
+      , \"type\": \"points\" },\n  { \"name\": \"neg_points\", \"type\": \"points\"\
+      \ }\n]\n"
     min_pos_points: 1
     min_neg_points: 0
-    help_message: The interactor allows you to get a mask of an object using positive and negative points.
-
+    help_message: The interactor allows you to get a mask of an object using positive
+      and negative points.
+    version: '2'
 spec:
   description: FastSAM-s interactive model
   runtime: python:3.8
   handler: main:handler
-  eventTimeout: 30s
+  eventTimeout: 120s
   build:
     image: cvat/fastsam-s
     baseImage: ultralytics/ultralytics:latest
     directives:
       preCopy:
-        - kind: USER
-          value: root
-        - kind: RUN
-          value: pip install supervision
+      - kind: USER
+        value: root
+      - kind: RUN
+        value: pip install supervision
   triggers:
     myHttpTrigger:
       maxWorkers: 2
-      kind: "http"
-      workerAvailabilityTimeoutMilliseconds: 30000
+      kind: http
+      workerAvailabilityTimeoutMilliseconds: 120000
       attributes:
-        maxRequestBodySize: 33554432 # 32MB
+        maxRequestBodySize: 33554432

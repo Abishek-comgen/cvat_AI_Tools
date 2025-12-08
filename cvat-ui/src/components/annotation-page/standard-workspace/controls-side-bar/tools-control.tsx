@@ -1149,6 +1149,7 @@ export class ToolsControlComponent extends React.PureComponent<Props, State> {
                             loading={fetching}
                             className='cvat-tools-interact-button'
                             disabled={!activeInteractor ||
+                                !activeLabelID ||
                                 fetching ||
                                 activeInteractor.version < MIN_SUPPORTED_INTERACTOR_VERSION}
                             onClick={() => {
